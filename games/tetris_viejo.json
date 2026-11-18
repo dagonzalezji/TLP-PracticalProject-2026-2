@@ -265,5 +265,7 @@
     "I_PIECE": {},
     "L_PIECE": {},
     "T_PIECE": {}
-  }
+  },
+  "levels": {},
+  "boss": {}
 }

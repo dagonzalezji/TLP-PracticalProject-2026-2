@@ -1,5 +1,5 @@
 # compiler.py
-# Compilador universal para BrickScript (Version Final y Depurada - Adaptado para Python 3)
+# Compilador universal para BrickScript (Soporte Tetris, Snake y Tanks - Actividad 5)
 # Uso: python3 compiler.py <archivo_entrada.brick>
 
 import sys
@@ -24,7 +24,15 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
         self.posicion = 0
-        self.ast = {"tipo_juego": None, "config": {}, "shapes": {}, "events": {}, "shape_properties": {}, "levels": {}}
+        self.ast = {
+            "tipo_juego": None,
+            "config": {},
+            "shapes": {},
+            "events": {},
+            "shape_properties": {},
+            "levels": {},
+            "boss": {}
+        }
 
     def parse(self):
         while self.posicion < len(self.tokens):
@@ -33,10 +41,14 @@ class Parser:
                 self.parsear_tipo_juego()
             elif token_actual == 'GAME_GRID':
                 self.parsear_grid()
+            elif token_actual == 'TARGET_SCORE':
+                self.parsear_target_score()
             elif token_actual == 'LEVELS':
                 self.parsear_levels()
             elif token_actual == 'DEFINE':
                 self.parsear_shape()
+            elif token_actual == 'BOSS':
+                self.parsear_boss()
             elif token_actual == 'ON':
                 self.parsear_evento()
             else:
@@ -66,6 +78,12 @@ class Parser:
         alto = int(self.consumir())
         self.consumir(')')
         self.ast['config']['grid_size'] = [ancho, alto]
+
+    def parsear_target_score(self):
+        self.consumir('TARGET_SCORE')
+        if self.posicion < len(self.tokens) and self.tokens[self.posicion] == ':':
+            self.consumir(':')
+        self.ast['config']['target_score'] = int(self.consumir())
 
     def parsear_levels(self):
         self.consumir('LEVELS')
@@ -119,21 +137,62 @@ class Parser:
         self.consumir('END')
         self.ast['shapes'][nombre_shape] = estados
 
-    # --- FUNCION CORREGIDA ---
+    def parsear_boss(self):
+        self.consumir('BOSS')
+        nombre_boss = self.consumir()
+        self.consumir(':')
+        props = {}
+        while self.posicion < len(self.tokens) and self.tokens[self.posicion] not in ['STATE', 'END']:
+            if self.posicion + 1 < len(self.tokens) and self.tokens[self.posicion + 1] == ':':
+                prop = self.consumir()
+                self.consumir(':')
+                val = self.consumir()
+                props[prop] = val
+            else:
+                break
+
+        estados = []
+        while self.posicion < len(self.tokens) and self.tokens[self.posicion] == 'STATE':
+            self.consumir('STATE')
+            self.consumir()
+            self.consumir(':')
+            matriz = []
+            while self.posicion < len(self.tokens) and self.tokens[self.posicion] == '[':
+                fila = []
+                self.consumir('[')
+                while self.tokens[self.posicion] != ']':
+                    fila.append(int(self.consumir()))
+                    if self.tokens[self.posicion] == ',': self.consumir(',')
+                self.consumir(']')
+                matriz.append(fila)
+            estados.append(matriz)
+        self.consumir('END')
+        self.ast['boss'] = {
+            'name': nombre_boss,
+            'properties': props,
+            'shape': estados
+        }
+        self.ast['shapes'][nombre_boss] = estados
+        self.ast['shape_properties'][nombre_boss] = props
+
     def parsear_evento(self):
         self.consumir('ON')
         nombre_evento = 'ON_' + self.consumir()
         self.consumir(':')
         acciones = []
+        palabras_clave = [
+            'END', 'ON', 'DEFINE', 'BOSS', 'SPAWN', 'MOVE', 'ROTATE', 'FIRE',
+            'INCREASE_SCORE', 'SET_DIRECTION', 'GROW', 'GAME_OVER', 'VICTORY',
+            'LEVELS', 'TARGET_SCORE'
+        ]
         while self.posicion < len(self.tokens) and self.tokens[self.posicion] != 'END':
             verbo = self.consumir()
             
-            # Si el comando es de una sola palabra, lo anadimos y continuamos
-            if verbo == 'GAME_OVER':
+            # Comandos de una sola palabra
+            if verbo in ['GAME_OVER', 'VICTORY']:
                 acciones.append({'accion': verbo, 'objeto': None, 'params': []})
                 continue
             
-            # Si no, parseamos el resto de la accion
             objeto = self.consumir()
             params = []
             if self.posicion < len(self.tokens) and self.tokens[self.posicion] == 'AT':
@@ -147,8 +206,9 @@ class Parser:
                     y = int(self.consumir())
                     self.consumir(')')
                     params.append([x, y])
-            elif self.posicion < len(self.tokens) and self.tokens[self.posicion] not in ['END', 'ON', 'DEFINE', 'SPAWN', 'MOVE', 'ROTATE', 'INCREASE_SCORE', 'SET_DIRECTION', 'GROW', 'GAME_OVER', 'LEVELS']:
-                params.append(self.consumir())
+            else:
+                while self.posicion < len(self.tokens) and self.tokens[self.posicion] not in palabras_clave:
+                    params.append(self.consumir())
             acciones.append({'accion': verbo, 'objeto': objeto, 'params': params})
         self.consumir('END')
         self.ast['events'][nombre_evento] = acciones

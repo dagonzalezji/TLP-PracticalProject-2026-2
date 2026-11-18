@@ -111,5 +111,6 @@
   "shape_properties": {
     "PIXEL": {}
   },
-  "levels": {}
+  "levels": {},
+  "boss": {}
 }

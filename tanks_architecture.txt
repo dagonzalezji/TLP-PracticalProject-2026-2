@@ -1,0 +1,168 @@
+===============================================================================
+BRICK TANKS - DOCUMENTO DE DISENO Y ARQUITECTURA (ACTIVIDAD 5)
+===============================================================================
+Asignatura: Teoria de Lenguajes de Programacion (TLP 2026-2S)
+Juego: Brick Tanks (Combate de Tanques Integral con Final Boss)
+Retrocompatibilidad: 100% Garantizada con Tetris, Tetris Viejo, Snake y Snake Evolved
+
+Integrantes del Equipo de Desarrollo y Aportes (Participacion Equitativa 50% - 50%):
+- David Gonzalez (50%):
+  * Diseno y formalizacion de la gramatica formal tanks.bnf (producciones de identificacion de tipos, bloque BOSS de gran tamano, proyectiles y evento TARGET_SCORE).
+  * Extension del compilador (compiler.py): metodos parsear_boss, parsear_target_score y generalizacion de eventos y acciones atomicas (VICTORY, GAME_OVER).
+  * Arquitectura del motor de proyectiles y colisiones balisticas en runtime.py (calculo celda a celda, destruccion de muros de ladrillo, anulacion bala-bala).
+  * Diseno e implementacion de la suite de pruebas unitarias y de integracion automatizadas (scratch/test_actividad5.py).
+  * Redaccion del informe tecnico de arquitectura y retrocompatibilidad unificada.
+
+- Daniel David Florez Bocanegra (50%):
+  * Diseno e implementacion grafica del renderizado en runtime.py: algoritmos vectoriales en Tkinter para tanques direccionales (chasis, orugas, torretas y canones), martillo de reparacion, muros texturizados y fortaleza colosal del Final Boss.
+  * Diseno de la logica y comportamiento del Final Boss: matriz 3x3, barra de vida flotante, danio masivo diferencial y pantalla ceremonial de victoria.
+  * Implementacion de la Inteligencia Artificial y mecanica de multiples tipos de tanques enemigos (Scout, Heavy, Sniper) con variaciones cromaticas y velocidades.
+  * Elaboracion del archivo declarativo games/tanks.brick y estructuracion del guion paso a paso para el video demostrativo de victoria.
+  * Pruebas de juego (gameplay), calibracion de balance de combate y tiempos de recarga.
+
+===============================================================================
+1. RESUMEN EJECUTIVO
+===============================================================================
+La Actividad 5 consiste en el diseno e implementacion integral de "Brick Tanks", un videojuego de combate de tanques tactico en cuadricula 2D desarrollado sobre el ecosistema BrickScript. El sistema destaca por una estricta distincion semantica de entidades entre el tanque del jugador y multiples oponentes desde la gramatica formal, la manipulacion balistica de proyectiles en tiempo real, un escenario destructible con muros tacticos, mecanicas de recuperacion de resistencia mediante items aleatorios (martillito) y la gestion de estados de transicion hacia un "Final Boss" de gran tamano (3x3 celdas) con puntos de vida (HP) y danio superior, culminando en un estado de victoria.
+
+Todo el desarrollo se efectuo salvaguardando de manera absoluta la retrocompatibilidad con los juegos previos (Tetris, Tetris Viejo y Snake Evolved), permitiendo que un unico compilador (compiler.py) y un unico motor de ejecucion (runtime.py) operen todos los juegos sin modificacion alguna.
+
+===============================================================================
+2. DIFERENCIACION SEMANTICA: JUGADOR VS. ENEMIGOS EN EL CODIGO
+===============================================================================
+Para erradicar cualquier ambiguedad en el compilador y en el motor de ejecucion, la distincion entre el tanque del jugador y los enemigos se aborda en tres niveles estructurales:
+
+A. Nivel Gramatical (tanks.bnf):
+   Dentro de la regla <propiedad_shape>, se definen etiquetas semanticas explicitas:
+   <propiedad_shape> ::= "TYPE" ":" <tipo_entidad> | ...
+   <tipo_entidad>    ::= "PLAYER" | "ENEMY" | "BULLET" | "ITEM" | "WALL" | "OBSTACLE"
+
+   Esto permite que en el archivo fuente .brick se declare:
+   - DEFINE SHAPE PLAYER_TANK con TYPE: PLAYER, COLOR: #00E5FF, HP: 100, DAMAGE: 1
+   - DEFINE SHAPE ENEMY_SCOUT con TYPE: ENEMY, COLOR: #EF4444, HP: 1, SPEED: 2, POINTS: 50, DAMAGE: 10
+   - DEFINE SHAPE ENEMY_HEAVY con TYPE: ENEMY, COLOR: #8B5CF6, HP: 2, SPEED: 1, POINTS: 100, DAMAGE: 20
+   - DEFINE SHAPE ENEMY_SNIPER con TYPE: ENEMY, COLOR: #F59E0B, HP: 1, SPEED: 3, POINTS: 75, DAMAGE: 15
+
+B. Nivel Intermedio / AST (compiler.py -> .json):
+   El compilador procesa estas propiedades en el diccionario ast['shape_properties']. El runtime no requiere "adivinar" quien es quien mediante strings hardcodeados, sino que inspecciona dinamicamente las propiedades cargadas:
+   - Las formas con TYPE: PLAYER configuran el objeto del jugador: self.player_max_hp, self.player_color, self.player_damage.
+   - Las formas con TYPE: ENEMY se registran dinamicamente en self.enemy_templates, indexadas por su identificador.
+
+C. Nivel de Ejecucion (runtime.py):
+   1. Tanque del Jugador:
+      - Posee control interactivo via teclado (Flechas de direccion para movimiento y barra espaciadora para disparo).
+      - Mantiene atributos unicos de estado: self.player_x, self.player_y, self.player_dir (tupla de vector de direccion, ej. (0, -1) para arriba), self.player_hp (resistencia con barra de vida en la GUI) y self.cooldown_disparo_jugador.
+      - Disparo: Al pulsar SPACE, se crea un proyectil en self.balas con owner: 'PLAYER'.
+      - Sanacion: Es la unica entidad capaz de interactuar con el martillito para recuperar resistencia.
+
+   2. Tanques Enemigos:
+      - Son entidades autonomas almacenadas en la lista self.enemigos. Cada enemigo es una instancia independiente con su propio id, tipo, posicion (x, y), direccion, HP actual, color representativo, velocidad de movimiento y cooldown de disparo.
+      - Inteligencia Artificial (tanks_actualizar_enemigos): En cada ciclo del temporizador, los enemigos calculan la distancia vectorial hacia el jugador (dx, dy). Con un 60% de probabilidad intentan maniobrar cerrando la distancia hacia el jugador, evitando colisionar con muros, con otros enemigos o con el Boss.
+      - Disparo Enemigo (tanks_disparo_enemigos): Si un enemigo detecta al jugador alineado en su misma fila o columna, o con probabilidad aleatoria en patrullaje, dispara un proyectil con owner: 'ENEMY' y danio configurable segun su tipo (10 o 20 HP).
+
+===============================================================================
+3. IMPLEMENTACION DEL FINAL BOSS (FORTALEZA / SUPER TANQUE)
+===============================================================================
+El Final Boss representa el pinaculo de la dificultad y la gestion de victoria del juego. Su implementacion abarca los siguientes aspectos tecnicos:
+
+A. Bloque BOSS en la Gramatica (tanks.bnf):
+   A diferencia de las formas estandar de una sola celda, se formalizo una regla de primer nivel exclusiva para el jefe:
+   <bloque_boss>      ::= "BOSS" <identificador> ":" <propiedades_boss> <estados> "END"
+   <propiedades_boss> ::= <vacio> | <propiedad_boss> <propiedades_boss>
+   <propiedad_boss>   ::= "HP" ":" <numero>
+                        | "COLOR" ":" <hex_color>
+                        | "DAMAGE" ":" <numero>
+                        | "SPEED" ":" <decimal_o_num>
+
+   En games/tanks.brick, se define:
+   BOSS MEGA_FORTRESS:
+     HP: 10
+     COLOR: #DC2626
+     DAMAGE: 25
+     SPEED: 1
+     STATE 1:
+       [1, 1, 1]
+       [1, 1, 1]
+       [1, 1, 1]
+   END
+
+B. Procesamiento en el Compilador (compiler.py):
+   El metodo parsear_boss recolecta las propiedades clave-valor y la matriz de estados. Genera en el AST el nodo estructurado ast['boss'], y adicionalmente registra la forma en ast['shapes'] y ast['shape_properties'], asegurando interoperabilidad transparente.
+
+C. Transicion por Puntuacion (ON TARGET_SCORE):
+   La gramatica y el compilador admiten la directiva TARGET_SCORE <numero> en la cabecera (configurada en 300 puntos para tanks.brick).
+   En runtime.py:
+   - Al derrotar enemigos comunes, el jugador incrementa su puntuacion (+50, +75, +100 pts).
+   - Cuando self.puntuacion >= self.target_score y el Boss no ha sido instanciado, el runtime ejecuta automaticamente el evento self.ejecutar_evento('ON_TARGET_SCORE').
+   - Dicho evento ejecuta la accion declarada en el .brick: SPAWN BOSS AT (8, 2).
+
+D. Geometria y Bounding Box Multicelda:
+   El Final Boss ocupa una matriz de gran tamano (3x3 celdas, 75x75 pixeles).
+   - Coordenadas de ocupacion: [bx, bx + boss_ancho) x [by, by + boss_alto).
+   - Al emerger, la funcion tanks_spawn_boss despeja y demuele automaticamente cualquier muro o tanque ordinario dentro de su area de despliegue.
+
+E. Logica de Vida, Danio Superior y Derrota:
+   1. Resistencia (HP):
+      A diferencia de los tanques comunes que son destruidos de 1 o 2 impactos, el Boss posee self.boss_max_hp = 10 y self.boss_hp = 10.
+   2. Deteccion de Impacto:
+      En tanks_mover_balas, si un proyectil con owner == 'PLAYER' cruza las coordenadas del Boss (bx <= cx < bx + 3 y by <= cy < by + 3), la bala se destruye y se descuenta un punto de vida: self.boss_hp -= 1.
+   3. Danio Superior (Ataque Pesado):
+      El Final Boss ejecuta rafagas pesadas frontales cada 1.2 segundos mediante proyectiles de gran calibre (color magenta/carmesi #FF0055). Cada proyectil del Boss inflige 25 puntos de danio al jugador (250% del danio de un enemigo normal), exigiendo al jugador esquivar activamente o utilizar las coberturas de acero.
+   4. Estado de Victoria:
+      Cuando self.boss_hp <= 0:
+      - self.boss_derrotado = True
+      - self.boss_activo = False
+      - self.victoria = True
+      - Se suman +500 puntos de bonificacion final.
+      - Se ejecuta el evento ON_VICTORY.
+      - El motor despliega un cartel ceremonial retro sobre el canvas con el mensaje:
+        "★ ¡VICTORIA TOTAL! ★ - FINAL BOSS DERROTADO - PUNTUACION FINAL: XXX".
+
+===============================================================================
+4. MECANICAS DE COMBATE, PROYECTILES Y COLISIONES
+===============================================================================
+A. Calibracion de Velocidad y Control Tactico (Reduccion de 6 veces):
+   - Para garantizar una jugabilidad comoda, disfrutable y libre de frustracion, se redujo la velocidad de combate 6 veces respecto a la tasa desmedida inicial:
+     * Avance de Proyectiles: 0.25 segundos por celda (en lugar de 0.05s). Las balas viajan a una velocidad visible y esquivable (toman ~5 segundos en cruzar el mapa).
+     * Movimiento de Enemigos: 1.30 segundos por paso (en lugar de 0.25s). Se desplazan con cadencia de tanques pesados.
+     * Cadencia de Disparo Enemigo: 4.5 segundos entre disparos (en lugar de 1.0s).
+     * Movimiento y Disparo del Boss: 1.80s por paso y 5.0s entre disparos pesados.
+     * Limitador de Paso del Jugador (0.16s): Impide que la repeticion automatica de teclas del sistema operativo dispare al tanque a velocidades incontrolables.
+   - Controles Dinamicos de Velocidad en Tiempo Real:
+     * Tecla '1': Modo Lento (6x reducido - Por defecto, maximo control).
+     * Tecla '2': Modo Medio (3x reducido - Equilibrado).
+     * Tecla '3': Modo Rapido (Arcade desafiante).
+     * Teclas '+' y '-': Ajuste milimetrico de velocidad en vivo.
+
+B. Proyectiles (BULLET) y Movimiento Automatico:
+   - Definidos en la gramatica mediante DEFINE SHAPE BULLET.
+   - En el evento ON TICK se especifica MOVE BULLET FORWARD.
+   - En runtime.py, tanks_mover_balas() desplaza cada proyectil exactamente una celda por tick segun su vector de direccion (dx, dy).
+   - Anulacion mutua: Si un proyectil del jugador y un proyectil enemigo coinciden en la misma celda de la cuadricula, ambos colisionan y se destruyen en el aire.
+
+B. Muros Tacticos Destructibles e Indestructibles:
+   - Muro de Ladrillo (BRICK_WALL, #B45309): Destructible (DESTRUCTIBLE: 1). Cuando un proyectil (del jugador o enemigo) impacta un bloque de ladrillo, el bloque se elimina inmediatamente de self.paredes y la bala se extingue, abriendo nuevas lineas de tiro tacticas.
+   - Muro de Acero (STEEL_WALL, #64748B): Indestructible (DESTRUCTIBLE: 0). Los proyectiles rebotan o se desintegran contra el acero sin danar la estructura, ofreciendo cobertura permanente contra las rafagas del Final Boss.
+
+C. Martillito de Reparacion (HAMMER / REPAIR ITEM):
+   - Definido formalmente con TYPE: ITEM, COLOR: #FACC15, HEAL: 25.
+   - Mecanica Aleatoria: Al destruir cualquier tanque enemigo existe un 35% de probabilidad de aparicion de un martillito en una celda libre del mapa.
+   - Recoleccion: Cuando el tanque del jugador se desplaza a la coordenada del martillito, recupera 25 puntos de resistencia:
+     self.player_hp = min(self.player_max_hp, self.player_hp + self.hammer_heal)
+     El item se remueve del mapa y se actualiza la interfaz de usuario.
+
+===============================================================================
+5. MATRIZ DE RETROCOMPATIBILIDAD ABSOLUTA
+===============================================================================
+El compilador (compiler.py) y el motor de ejecucion (runtime.py) preservan el 100% de la funcionalidad de todas las entregas previas sin requerir ramas de codigo separadas ni dependencias externas:
+
+| Juego | Gramatica BNF | Compilacion | Runtime / Graficos | Criterio de Exito |
+| :--- | :--- | :---: | :---: | :--- |
+| **Tetris Original** | tetris.bnf | OK | OK (Tkinter) | Piezas clasicas, line clear, rotaciones |
+| **Tetris Reborn** | tetris.bnf | OK | OK (Tkinter) | Probabilidades (CHANCE), colores, power-up |
+| **Snake Original** | snake.bnf | OK | OK (Modo Baby) | Caida a nivel Baby por defecto, sin nubes |
+| **Snake Evolved** | snake_evolved.bnf | OK | OK (3 Niveles) | Circulos, triangulos, veneno, nubes, Nyan Cat |
+| **Brick Tanks** | tanks.bnf | OK | OK (Combate) | Tanques, proyectiles, muros, martillo, Final Boss |
+
+La suite de pruebas automatizadas scratch/test_actividad5.py certifica que todas las pruebas compilan y ejecutan satisfactoriamente con 0 errores.
+===============================================================================

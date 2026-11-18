@@ -1,0 +1,69 @@
+<programa> ::= <tipo_juego> <grid> <bloque_target_score> <definiciones> <bloque_boss> <eventos>
+            | <tipo_juego> <grid> <definiciones> <bloque_boss> <eventos>
+            | <tipo_juego> <grid> <definiciones> <eventos>
+
+<tipo_juego> ::= "GAME_TYPE" "TANKS"
+<grid>       ::= "GAME_GRID" "(" <numero> "," <numero> ")"
+
+<bloque_target_score> ::= "TARGET_SCORE" <numero>
+
+<definiciones>      ::= <definicion_shape> | <definicion_shape> <definiciones>
+<definicion_shape>  ::= "DEFINE" "SHAPE" <identificador> ":" <propiedades_shape> <estados> "END"
+<propiedades_shape> ::= <vacio> | <propiedad_shape> <propiedades_shape>
+<propiedad_shape>   ::= "TYPE" ":" <tipo_entidad>
+                      | "COLOR" ":" <hex_color>
+                      | "HP" ":" <numero>
+                      | "DAMAGE" ":" <numero>
+                      | "SPEED" ":" <decimal_o_num>
+                      | "POINTS" ":" <numero>
+                      | "HEAL" ":" <numero>
+                      | "DESTRUCTIBLE" ":" <numero>
+
+<tipo_entidad>      ::= "PLAYER" | "ENEMY" | "BULLET" | "ITEM" | "WALL" | "OBSTACLE"
+
+<bloque_boss>       ::= "BOSS" <identificador> ":" <propiedades_boss> <estados> "END"
+<propiedades_boss>  ::= <vacio> | <propiedad_boss> <propiedades_boss>
+<propiedad_boss>    ::= "HP" ":" <numero>
+                      | "COLOR" ":" <hex_color>
+                      | "DAMAGE" ":" <numero>
+                      | "SPEED" ":" <decimal_o_num>
+
+<estados>          ::= <estado> | <estado> <estados>
+<estado>           ::= "STATE" <numero> ":" <matriz>
+<matriz>           ::= <fila> | <fila> <matriz>
+<fila>             ::= "[" <valores_fila> "]"
+<valores_fila>     ::= <numero> | <numero> "," <valores_fila>
+
+<hex_color>        ::= "#" <hex_digito> <hex_digito> <hex_digito> <hex_digito> <hex_digito> <hex_digito>
+<hex_digito>       ::= <digito> | "A"..."F" | "a"..."f"
+
+<eventos>          ::= <evento> | <evento> <eventos>
+<evento>           ::= "ON" <nombre_evento_tank> ":" <acciones_tank> "END"
+<nombre_evento_tank> ::= "START" | "TICK" | "TARGET_SCORE" | "VICTORY" | "GAME_OVER" | "HIT_ENEMY" | "HIT_PLAYER" | "HIT_BOSS" | "PICKUP_ITEM" | "KEY_UP" | "KEY_DOWN" | "KEY_LEFT" | "KEY_RIGHT" | "KEY_SPACE"
+
+<acciones_tank>    ::= <accion_tank> | <accion_tank> <acciones_tank>
+<accion_tank>      ::= <accion_spawn> | <accion_mover> | <accion_fire> | <accion_direccion> | <accion_puntos> | <accion_gameover> | <accion_victoria>
+
+<accion_spawn>     ::= "SPAWN" <objeto_tank> "AT" <ubicacion>
+                     | "SPAWN" <objeto_tank>
+<objeto_tank>      ::= "PLAYER" | "ENEMY" | "BOSS" | "BULLET" | "HAMMER" | "WALLS"
+<ubicacion>        ::= <coordenadas> | "RANDOM"
+
+<accion_mover>     ::= "MOVE" <objeto_movible> "FORWARD"
+                     | "MOVE" <objeto_movible>
+<objeto_movible>   ::= "PLAYER" | "ENEMY" | "BULLET" | "BOSS"
+
+<accion_fire>      ::= "FIRE" "BULLET"
+<accion_direccion> ::= "SET_DIRECTION" <direccion>
+<accion_puntos>    ::= "INCREASE_SCORE" <numero>
+<accion_gameover>  ::= "GAME_OVER"
+<accion_victoria>  ::= "VICTORY"
+
+<coordenadas>      ::= "(" <numero> "," <numero> ")"
+<direccion>        ::= "UP" | "DOWN" | "LEFT" | "RIGHT"
+<identificador>    ::= <letra> | <letra> <identificador>
+<decimal_o_num>    ::= <numero> | <numero> "." <numero>
+<numero>           ::= <digito> | <digito> <numero>
+<letra>            ::= "A"..."Z" | "_"
+<digito>           ::= "0"..."9"
+<vacio>            ::= ""

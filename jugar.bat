@@ -4,6 +4,7 @@ cls
 if "%~1"=="" (
     echo.
     echo   Uso: jugar.bat [nombre_del_juego]
+    echo   Ejemplo: jugar.bat tanks
     echo   Ejemplo: jugar.bat snake_evolved
     echo   Ejemplo: jugar.bat snake
     echo   Ejemplo: jugar.bat tetris

@@ -188,5 +188,6 @@
       "SCORE_THRESHOLD": "80",
       "POISON_PENALTY": "20"
     }
-  }
+  },
+  "boss": {}
 }

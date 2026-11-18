@@ -1,0 +1,330 @@
+{
+  "tipo_juego": "TANKS",
+  "config": {
+    "grid_size": [
+      20,
+      20
+    ],
+    "target_score": 300
+  },
+  "shapes": {
+    "PLAYER_TANK": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "ENEMY_SCOUT": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "ENEMY_HEAVY": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "ENEMY_SNIPER": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "BULLET": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "HAMMER": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "BRICK_WALL": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "STEEL_WALL": [
+      [
+        [
+          1
+        ]
+      ]
+    ],
+    "MEGA_FORTRESS": [
+      [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ]
+    ]
+  },
+  "events": {
+    "ON_START": [
+      {
+        "accion": "SPAWN",
+        "objeto": "PLAYER",
+        "params": [
+          [
+            9,
+            17
+          ]
+        ]
+      },
+      {
+        "accion": "SPAWN",
+        "objeto": "ENEMY",
+        "params": [
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      {
+        "accion": "SPAWN",
+        "objeto": "ENEMY",
+        "params": [
+          [
+            9,
+            2
+          ]
+        ]
+      },
+      {
+        "accion": "SPAWN",
+        "objeto": "ENEMY",
+        "params": [
+          [
+            16,
+            2
+          ]
+        ]
+      },
+      {
+        "accion": "SPAWN",
+        "objeto": "WALLS",
+        "params": []
+      }
+    ],
+    "ON_TICK": [
+      {
+        "accion": "MOVE",
+        "objeto": "BULLET",
+        "params": [
+          "FORWARD"
+        ]
+      },
+      {
+        "accion": "MOVE",
+        "objeto": "ENEMY",
+        "params": [
+          "FORWARD"
+        ]
+      }
+    ],
+    "ON_TARGET_SCORE": [
+      {
+        "accion": "SPAWN",
+        "objeto": "BOSS",
+        "params": [
+          [
+            8,
+            2
+          ]
+        ]
+      }
+    ],
+    "ON_VICTORY": [
+      {
+        "accion": "VICTORY",
+        "objeto": null,
+        "params": []
+      }
+    ],
+    "ON_GAME_OVER": [
+      {
+        "accion": "GAME_OVER",
+        "objeto": null,
+        "params": []
+      }
+    ],
+    "ON_KEY_UP": [
+      {
+        "accion": "SET_DIRECTION",
+        "objeto": "UP",
+        "params": []
+      },
+      {
+        "accion": "MOVE",
+        "objeto": "PLAYER",
+        "params": [
+          "FORWARD"
+        ]
+      }
+    ],
+    "ON_KEY_DOWN": [
+      {
+        "accion": "SET_DIRECTION",
+        "objeto": "DOWN",
+        "params": []
+      },
+      {
+        "accion": "MOVE",
+        "objeto": "PLAYER",
+        "params": [
+          "FORWARD"
+        ]
+      }
+    ],
+    "ON_KEY_LEFT": [
+      {
+        "accion": "SET_DIRECTION",
+        "objeto": "LEFT",
+        "params": []
+      },
+      {
+        "accion": "MOVE",
+        "objeto": "PLAYER",
+        "params": [
+          "FORWARD"
+        ]
+      }
+    ],
+    "ON_KEY_RIGHT": [
+      {
+        "accion": "SET_DIRECTION",
+        "objeto": "RIGHT",
+        "params": []
+      },
+      {
+        "accion": "MOVE",
+        "objeto": "PLAYER",
+        "params": [
+          "FORWARD"
+        ]
+      }
+    ],
+    "ON_KEY_SPACE": [
+      {
+        "accion": "FIRE",
+        "objeto": "BULLET",
+        "params": []
+      }
+    ]
+  },
+  "shape_properties": {
+    "PLAYER_TANK": {
+      "TYPE": "PLAYER",
+      "COLOR": "#00E5FF",
+      "HP": "100",
+      "DAMAGE": "1",
+      "SPEED": "1"
+    },
+    "ENEMY_SCOUT": {
+      "TYPE": "ENEMY",
+      "COLOR": "#EF4444",
+      "HP": "1",
+      "POINTS": "50",
+      "DAMAGE": "10",
+      "SPEED": "2"
+    },
+    "ENEMY_HEAVY": {
+      "TYPE": "ENEMY",
+      "COLOR": "#8B5CF6",
+      "HP": "2",
+      "POINTS": "100",
+      "DAMAGE": "20",
+      "SPEED": "1"
+    },
+    "ENEMY_SNIPER": {
+      "TYPE": "ENEMY",
+      "COLOR": "#F59E0B",
+      "HP": "1",
+      "POINTS": "75",
+      "DAMAGE": "15",
+      "SPEED": "3"
+    },
+    "BULLET": {
+      "TYPE": "BULLET",
+      "COLOR": "#FDE047",
+      "DAMAGE": "1",
+      "SPEED": "1"
+    },
+    "HAMMER": {
+      "TYPE": "ITEM",
+      "COLOR": "#FACC15",
+      "HEAL": "25"
+    },
+    "BRICK_WALL": {
+      "TYPE": "WALL",
+      "COLOR": "#B45309",
+      "DESTRUCTIBLE": "1"
+    },
+    "STEEL_WALL": {
+      "TYPE": "OBSTACLE",
+      "COLOR": "#64748B",
+      "DESTRUCTIBLE": "0"
+    },
+    "MEGA_FORTRESS": {
+      "HP": "10",
+      "COLOR": "#DC2626",
+      "DAMAGE": "25",
+      "SPEED": "1"
+    }
+  },
+  "levels": {},
+  "boss": {
+    "name": "MEGA_FORTRESS",
+    "properties": {
+      "HP": "10",
+      "COLOR": "#DC2626",
+      "DAMAGE": "25",
+      "SPEED": "1"
+    },
+    "shape": [
+      [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ]
+    ]
+  }
+}
