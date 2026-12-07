@@ -6,10 +6,11 @@ clear
 if [ -z "$1" ]; then
     echo ""
     echo "  Uso: ./jugar.sh [nombre_del_juego]"
-    echo "  Ejemplo: ./jugar.sh tanks"
-    echo "  Ejemplo: ./jugar.sh snake_evolved"
-    echo "  Ejemplo: ./jugar.sh snake"
+    echo "  Ejemplo: ./jugar.sh tetris_viejo"
     echo "  Ejemplo: ./jugar.sh tetris"
+    echo "  Ejemplo: ./jugar.sh snake"
+    echo "  Ejemplo: ./jugar.sh snake_evolved"
+    echo "  Ejemplo: ./jugar.sh tanks"
     echo ""
     exit 1
 fi

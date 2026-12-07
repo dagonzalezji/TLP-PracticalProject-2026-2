@@ -1,0 +1,119 @@
+# ==============================================================================
+# GRAMATICA MAESTRA UNIFICADA DE BRICKSCRIPT (brickscript_master.bnf)
+# Actividad 6: Integracion Total y Proyecto Unificado
+# Soporta: Tetris (Original y Reborn), Snake (Original y Evolved), Brick Tanks
+# ==============================================================================
+
+<programa> ::= <cabecera> <bloques_opcionales> <definiciones> <bloque_boss_opcional> <eventos>
+
+<cabecera> ::= <tipo_juego> <grid_opcional>
+<tipo_juego> ::= "GAME_TYPE" <nombre_tipo_juego>
+<nombre_tipo_juego> ::= "TETRIS" | "SNAKE" | "TANKS"
+
+<grid_opcional> ::= <vacio> | "GAME_GRID" "(" <numero> "," <numero> ")"
+
+<bloques_opcionales> ::= <vacio>
+                       | <bloque_levels> <bloques_opcionales>
+                       | <bloque_target_score> <bloques_opcionales>
+
+# --- Configuracion de Niveles (Snake Evolved) ---
+<bloque_levels>     ::= "LEVELS" ":" <lista_niveles> "END"
+<lista_niveles>     ::= <definicion_nivel> | <definicion_nivel> <lista_niveles>
+<definicion_nivel>  ::= "LEVEL" <nombre_nivel> ":" <propiedades_nivel> "END"
+<nombre_nivel>      ::= "BABY" | "ENTUSIASTA" | "NYAN_CAT" | <identificador>
+<propiedades_nivel> ::= <vacio> | <propiedad_nivel> <propiedades_nivel>
+<propiedad_nivel>   ::= "TICK_SPEED" ":" <decimal_o_num>
+                      | "POWERUP_DURATION" ":" <numero>
+                      | "SCORE_THRESHOLD" ":" <numero>
+                      | "OBSTACLES" ":" <numero>
+                      | "POISON_PENALTY" ":" <numero>
+                      | <identificador> ":" <valor_propiedad>
+
+# --- Puntuacion Objetivo para Boss (Brick Tanks) ---
+<bloque_target_score> ::= "TARGET_SCORE" <numero>
+                        | "TARGET_SCORE" ":" <numero>
+
+# --- Definiciones de Formas y Entidades (Universal + Propiedades Flexibles) ---
+<definiciones>      ::= <definicion_shape> | <definicion_shape> <definiciones>
+<definicion_shape>  ::= "DEFINE" "SHAPE" <identificador> ":" <propiedades_shape> <estados> "END"
+<propiedades_shape> ::= <vacio> | <propiedad_shape> <propiedades_shape>
+<propiedad_shape>   ::= "COLOR" ":" <hex_color>
+                      | "CHANCE" ":" <numero>
+                      | "TYPE" ":" <tipo_forma_o_entidad>
+                      | "DURATION" ":" <numero>
+                      | "HP" ":" <numero>
+                      | "DAMAGE" ":" <numero>
+                      | "SPEED" ":" <decimal_o_num>
+                      | "POINTS" ":" <numero>
+                      | "HEAL" ":" <numero>
+                      | "DESTRUCTIBLE" ":" <numero>
+                      | <identificador> ":" <valor_propiedad>
+
+<tipo_forma_o_entidad> ::= "CIRCULAR" | "TRIANGULAR" | "RECTANGULAR"
+                         | "PLAYER" | "ENEMY" | "BULLET" | "ITEM" | "WALL" | "OBSTACLE"
+
+# --- Bloque BOSS de Gran Tamano (Brick Tanks) ---
+<bloque_boss_opcional> ::= <vacio> | <bloque_boss>
+<bloque_boss>          ::= "BOSS" <identificador> ":" <propiedades_shape> <estados> "END"
+
+# --- Matrices de Estados ---
+<estados>          ::= <vacio> | <estado> <estados>
+<estado>           ::= "STATE" <numero> ":" <matriz>
+<matriz>           ::= <fila> | <fila> <matriz>
+<fila>             ::= "[" <valores_fila> "]"
+<valores_fila>     ::= <numero> | <numero> "," <valores_fila>
+
+# --- Eventos y Acciones Unificados ---
+<eventos>          ::= <evento> | <evento> <eventos>
+<evento>           ::= "ON" <nombre_evento> ":" <acciones> "END"
+
+<nombre_evento>    ::= "START" | "TICK"
+                     | "LINE_CLEAR"
+                     | "EAT_FOOD" | "EAT_POISON" | "EAT_POWERUP"
+                     | "COLLISION_WALL" | "COLLISION_SELF" | "COLLISION_OBSTACLE"
+                     | "TARGET_SCORE" | "VICTORY" | "GAME_OVER"
+                     | "HIT_ENEMY" | "HIT_PLAYER" | "HIT_BOSS" | "PICKUP_ITEM"
+                     | "KEY_UP" | "KEY_DOWN" | "KEY_LEFT" | "KEY_RIGHT" | "KEY_SPACE"
+                     | <identificador>
+
+<acciones>         ::= <vacio> | <accion> <acciones>
+<accion>           ::= <accion_spawn>
+                     | <accion_mover>
+                     | <accion_rotar>
+                     | <accion_fire>
+                     | <accion_direccion>
+                     | <accion_puntos>
+                     | <accion_crecer>
+                     | "GAME_OVER"
+                     | "VICTORY"
+
+<accion_spawn>     ::= "SPAWN" <objeto_spawn> "AT" <ubicacion>
+                     | "SPAWN" <objeto_spawn>
+<objeto_spawn>     ::= "RANDOM_SHAPE" | "PLAYER" | "FOOD" | "POISON_FOOD"
+                     | "POWERUP_FOOD" | "CLOUD_OBSTACLE" | "ENEMY" | "BOSS"
+                     | "BULLET" | "HAMMER" | "WALLS" | <identificador>
+<ubicacion>        ::= <coordenadas> | "RANDOM"
+
+<accion_mover>     ::= "MOVE" <objeto_movible> <direccion_o_avance>
+                     | "MOVE" <objeto_movible>
+<objeto_movible>   ::= "CURRENT_PIECE" | "PLAYER" | "ENEMY" | "BULLET" | "BOSS" | <identificador>
+<direccion_o_avance> ::= "FORWARD" | <direccion>
+
+<accion_rotar>     ::= "ROTATE" "CURRENT_PIECE"
+<accion_fire>      ::= "FIRE" "BULLET"
+<accion_direccion> ::= "SET_DIRECTION" <direccion>
+<accion_puntos>    ::= "INCREASE_SCORE" <numero>
+<accion_crecer>    ::= "GROW" "PLAYER" <numero>
+
+# --- Primitivas Lexicas ---
+<coordenadas>      ::= "(" <numero> "," <numero> ")"
+<direccion>        ::= "UP" | "DOWN" | "LEFT" | "RIGHT"
+<valor_propiedad>  ::= <hex_color> | <decimal_o_num> | <identificador>
+<hex_color>        ::= "#" <hex_digito> <hex_digito> <hex_digito> <hex_digito> <hex_digito> <hex_digito>
+<hex_digito>       ::= <digito> | "A"..."F" | "a"..."f"
+<identificador>    ::= <letra> | <letra> <identificador>
+<decimal_o_num>    ::= <numero> | <numero> "." <numero>
+<numero>           ::= <digito> | <digito> <numero>
+<letra>            ::= "A"..."Z" | "_"
+<digito>           ::= "0"..."9"
+<vacio>            ::= ""

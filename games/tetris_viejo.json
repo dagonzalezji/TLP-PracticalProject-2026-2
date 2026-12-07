@@ -4,7 +4,9 @@
     "grid_size": [
       10,
       20
-    ]
+    ],
+    "default_color": "#00FFFF",
+    "default_chance": 10
   },
   "shapes": {
     "I_PIECE": [

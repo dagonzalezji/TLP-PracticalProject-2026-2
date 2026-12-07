@@ -1,74 +1,38 @@
-=============================================================
-          PROYECTO: BrickScript - Un Lenguaje para Juegos Retro
-=============================================================
+# BrickScript - Proyecto Unificado (Actividad 6)
 
-BrickScript es un lenguaje de programacion simple (un "DSL" o Lenguaje de Dominio Especifico) disenado para crear juegos clasicos de estilo "Brick Game", como Tetris y Snake.
+**Asignatura:** Teoría de Lenguajes de Programación (TLP 2026-2S)  
+**Integrantes (50% / 50%):** David Gonzalez & Daniel David Florez Bocanegra
 
-Este proyecto incluye el compilador que traduce el codigo BrickScript a un formato que la computadora entiende, y el motor de juego que lo ejecuta.
+BrickScript es un Lenguaje de Dominio Específico (DSL) para videojuegos de cuadrícula 2D que unifica un compilador único ([compiler.py](file:///Users/davidgonzalez/Desktop/TLP%202026-2/tlp/compiler.py)) y un motor polimórfico ([runtime.py](file:///Users/davidgonzalez/Desktop/TLP%202026-2/tlp/runtime.py)) capaces de compilar y ejecutar sin modificaciones entre sí:
+- **Escenario A (Originales):** `tetris_viejo.brick` y `snake.brick`
+- **Escenario B (Remake Tetris):** `tetris.brick` (rotaciones, colores, `CHANCE`, Power-Up 1x1)
+- **Escenario C (Remake Snake):** `snake_evolved.brick` (3 niveles, geometrías, veneno, nubes, Nyan Cat, Power-Up "No Morir")
+- **Escenario D (Nuevo Juego):** `tanks.brick` (distinción semántica `PLAYER`/`ENEMY`, muros, martillito, `BOSS` 3x3 y victoria)
 
-El runtime fue implementado para Windows con Python 2.7
+## Uso Rápido
 
--------------------------------------------------------------
-                      COMO JUGAR
--------------------------------------------------------------
+En macOS / Linux:
+```bash
+./jugar.sh tetris_viejo
+./jugar.sh tetris
+./jugar.sh snake
+./jugar.sh snake_evolved
+./jugar.sh tanks
+```
 
-Para compilar y ejecutar un juego, hemos creado un script que hace todo el trabajo por ti.
+En Windows:
+```bat
+jugar.bat tetris_viejo
+jugar.bat tetris
+jugar.bat snake
+jugar.bat snake_evolved
+jugar.bat tanks
+```
 
-1. Abre una terminal de comandos (cmd.exe) en la carpeta principal del proyecto (C:\tpl).
+## Documentación y Guías
 
-2. Usa el comando "jugar.bat" seguido del nombre del juego que quieres ejecutar (sin la extension .brick).
-
-   EJEMPLO PARA JUGAR SNAKE:
-   jugar.bat snake
-
-   EJEMPLO PARA JUGAR TETRIS:
-   jugar.bat tetris
-
-El script primero compilara el archivo .brick correspondiente. Si la compilacion es exitosa, el juego se iniciara automaticamente.
-
-Para salir del juego, presiona la tecla 'q'.
-
-
--------------------------------------------------------------
-                 SINTAXIS DE BRICKSCRIPT
--------------------------------------------------------------
-
-El lenguaje se basa en bloques de comandos simples y faciles de entender.
-
---- COMANDOS GENERALES ---
-
-* GAME_TYPE [TIPO_DE_JUEGO]
-    Define que logica usara el motor. Obligatorio.
-    Ej: GAME_TYPE TETRIS
-    Ej: GAME_TYPE SNAKE
-
-* GAME_GRID (ANCHO, ALTO)
-    Establece el tamano del area de juego.
-    Ej: GAME_GRID (10, 20)
-
-* DEFINE SHAPE [NOMBRE_PIEZA]: ... END
-    Define una forma geometrica con uno o mas estados (para rotaciones).
-    Ej: DEFINE SHAPE T_PIEZA: STATE 1: [0,1,0][1,1,1][0,0,0] END
-
---- SINTAXIS PARA TETRIS ---
-
-Eventos disponibles: ON START, ON TICK, ON LINE_CLEAR, ON KEY_UP, ON KEY_DOWN, ON KEY_LEFT, ON KEY_RIGHT
-
-Acciones comunes:
-* SPAWN RANDOM_SHAPE
-* MOVE CURRENT_PIEZA [LEFT | RIGHT | DOWN]
-* ROTATE CURRENT_PIEZA
-* INCREASE_SCORE [PUNTOS]
-
---- SINTAXIS PARA SNAKE ---
-
-Eventos disponibles: ON START, ON TICK, ON EAT_FOOD, ON COLLISION_WALL, ON COLLISION_SELF, ON KEY_UP, ON KEY_DOWN, ON KEY_LEFT, ON KEY_RIGHT
-
-Acciones comunes:
-* SPAWN PLAYER AT (X, Y)
-* SPAWN FOOD AT RANDOM
-* MOVE PLAYER FORWARD
-* SET_DIRECTION [UP | DOWN | LEFT | RIGHT]
-* INCREASE_SCORE [PUNTOS]
-* GROW PLAYER [CANTIDAD]
-* GAME_OVER
+- [README.txt](file:///Users/davidgonzalez/Desktop/TLP%202026-2/tlp/README.txt): Manual de Usuario Final (controles, juegos y enlace de video).
+- [MANUAL.txt](file:///Users/davidgonzalez/Desktop/TLP%202026-2/tlp/MANUAL.txt): Manual Técnico (cómo agregar nuevos juegos y referencia de etiquetas).
+- [gramaticas bnf/brickscript_master.bnf](file:///Users/davidgonzalez/Desktop/TLP%202026-2/tlp/gramaticas%20bnf/brickscript_master.bnf): Gramática Maestra Unificada.
+- [TECHNICAL_DETAILS_ACT6.md](file:///Users/davidgonzalez/Desktop/TLP%202026-2/tlp/TECHNICAL_DETAILS_ACT6.md): Análisis técnico detallado de la integración total.
+- [GUION_VIDEO_DEMO_ACT6.md](file:///Users/davidgonzalez/Desktop/TLP%202026-2/tlp/GUION_VIDEO_DEMO_ACT6.md): Guion paso a paso para el Video de Integración.

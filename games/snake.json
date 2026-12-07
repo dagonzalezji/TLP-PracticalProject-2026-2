@@ -4,7 +4,9 @@
     "grid_size": [
       18,
       18
-    ]
+    ],
+    "default_level": "BABY",
+    "default_tick_speed": 0.15
   },
   "shapes": {
     "PIXEL": [

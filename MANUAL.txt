@@ -1,0 +1,186 @@
+===============================================================================
+          BRICKSCRIPT - MANUAL DE USUARIO TECNICO (MANUAL.txt)
+          Actividad 6: Integracion Total y Proyecto Unificado
+===============================================================================
+Asignatura: Teoria de Lenguajes de Programacion (TLP 2026-2S)
+Integrantes (Participacion Equitativa 50% - 50%):
+  - David Gonzalez (50%)
+  - Daniel David Florez Bocanegra (50%)
+
+===============================================================================
+1. ARQUITECTURA DEL ECOSISTEMA UNIFICADO BRICKSCRIPT
+===============================================================================
+BrickScript opera bajo un modelo clasico de traduccion en dos fases con
+desacoplamiento polimorfico en tiempo de ejecucion:
+
+  [Archivo .brick] ---> [compiler.py] ---> [Archivo .json] ---> [runtime.py]
+    (Codigo DSL)        (Lexer+Parser)     (AST Intermedio)     (Motor Polimorfico)
+
+Componentes del Repositorio Final:
+  - compiler.py                      : Compilador unico y flexible (Python 3).
+  - runtime.py                       : Motor polimorfico basado en ModuloJuego.
+  - jugar.bat / jugar.sh             : Scripts de automatizacion CLI (Win/Mac/Linux).
+  - gramaticas bnf/                  : Especificaciones BNF por juego y Maestra.
+      * brickscript_master.bnf       : Gramatica Maestra Unificada del lenguaje.
+      * tetris.bnf / snake.bnf / snake_evolved.bnf / tanks.bnf
+  - games/                           : Coleccion de juegos .brick y .json.
+
+===============================================================================
+2. REFERENCIA COMPLETA DE ETIQUETAS AVANZADAS DEL LENGUAJE
+===============================================================================
+
+2.1. Directivas de Cabecera
+---------------------------
+* GAME_TYPE <TIPO>
+    Obligatorio. Indica al motor que modulo polimorfico debe activar.
+    Valores soportados: TETRIS | SNAKE | TANKS.
+
+* GAME_GRID (<ANCHO>, <ALTO>)
+    Opcional (por defecto: [10,20] Tetris, [18,18] Snake, [20,20] Tanks).
+    Define las dimensiones de la cuadricula en celdas (25x25 px cada una).
+
+* TARGET_SCORE <PUNTOS>  (o TARGET_SCORE: <PUNTOS>)
+    Usado en TANKS. Define la puntuacion umbral que dispara el evento
+    ON TARGET_SCORE para invocar al Final Boss. (Por defecto: 300).
+
+2.2. Configuracion de Niveles (Bloque LEVELS)
+---------------------------------------------
+Usado principalmente en Snake Evolved. Si se omite en un archivo Snake, el
+compilador y el runtime asignan automaticamente el modo retrocompatible BABY.
+
+  LEVELS:
+    LEVEL <NOMBRE>:
+      TICK_SPEED: <DECIMAL>       # Intervalo entre ticks (ej. 0.15, 0.10, 0.05)
+      SCORE_THRESHOLD: <ENTERO>   # Puntos necesarios para ascender a este nivel
+      POWERUP_DURATION: <ENTERO>  # Segundos de inmunidad del Power-Up "No Morir"
+      OBSTACLES: <ENTERO>         # Cantidad de nubes obstaculo en el mapa
+      POISON_PENALTY: <ENTERO>    # Puntos restados al comer fruta venenosa
+    END
+  END
+
+2.3. Definicion de Formas y Entidades (DEFINE SHAPE)
+----------------------------------------------------
+Sintaxis general:
+  DEFINE SHAPE <IDENTIFICADOR>:
+    <PROPIEDAD>: <VALOR>
+    STATE <N>:
+      [0, 1, 0]
+      [1, 1, 1]
+  END
+
+El compilador parsea dinamicamente cualquier par CLAVE: VALOR y filtra las
+etiquetas no aplicables al GAME_TYPE actual (ej. ignora CHANCE en TANKS) sin
+lanzar errores de compilacion.
+
+Etiquetas disponibles:
+  * COLOR: #RRGGBB         Color hexadecimal de la entidad (ej. #00E5FF).
+  * CHANCE: <ENTERO>       Peso probabilistico de aparicion (Tetris Reborn).
+                           CHANCE: 0 reserva la pieza para eventos especiales
+                           (ej. POWERUP_PIECE al limpiar 2 lineas).
+  * TYPE: <VALOR>          En SNAKE: CIRCULAR | TRIANGULAR | RECTANGULAR.
+                           En TANKS: PLAYER | ENEMY | BULLET | ITEM | WALL | OBSTACLE.
+                           Permite distincion semantica estricta sin ambiguedad.
+  * DURATION: <ENTERO>     Duracion en segundos de efectos (ej. POWERUP_FOOD).
+  * HP: <ENTERO>           Puntos de vida/resistencia (jugador, enemigos o Boss).
+  * DAMAGE: <ENTERO>       Danio que inflige un proyectil, enemigo o Boss.
+  * SPEED: <DECIMAL>       Multiplicador de velocidad de desplazamiento.
+  * POINTS: <ENTERO>       Puntos otorgados al destruir al enemigo.
+  * HEAL: <ENTERO>         Puntos de vida recuperados por un item (ej. HAMMER: 25).
+  * DESTRUCTIBLE: <0|1>    1 para muros destructibles (BRICK_WALL), 0 para acero.
+
+2.4. Bloque de Jefe Final (BOSS)
+--------------------------------
+Regla de primer nivel para entidades multicelda (fortalezas o super tanques):
+  BOSS <IDENTIFICADOR>:
+    HP: <ENTERO>           # Resistencia (requiere N impactos del jugador)
+    COLOR: #RRGGBB         # Color principal del blindaje
+    DAMAGE: <ENTERO>       # Danio superior de sus rafagas (ej. 25 HP)
+    SPEED: <DECIMAL>       # Velocidad de patrullaje
+    STATE 1:
+      [1, 1, 1]
+      [1, 1, 1]
+      [1, 1, 1]
+  END
+
+2.5. Eventos (ON <EVENTO>: ... END)
+-----------------------------------
+* Generales   : ON START, ON TICK, ON GAME_OVER, ON VICTORY
+* Controles   : ON KEY_UP, ON KEY_DOWN, ON KEY_LEFT, ON KEY_RIGHT, ON KEY_SPACE
+* Tetris      : ON LINE_CLEAR
+* Snake       : ON EAT_FOOD, ON EAT_POISON, ON EAT_POWERUP,
+                ON COLLISION_WALL, ON COLLISION_SELF, ON COLLISION_OBSTACLE
+* Tanks       : ON TARGET_SCORE, ON HIT_ENEMY, ON HIT_PLAYER, ON HIT_BOSS
+
+Acciones soportadas:
+  SPAWN <OBJETO> [AT (X, Y) | AT RANDOM]
+  MOVE <OBJETO> [FORWARD | LEFT | RIGHT | DOWN]
+  ROTATE CURRENT_PIECE
+  FIRE BULLET
+  SET_DIRECTION <UP | DOWN | LEFT | RIGHT>
+  INCREASE_SCORE <ENTERO>
+  GROW PLAYER <ENTERO>
+  GAME_OVER
+  VICTORY
+
+===============================================================================
+3. COMO ANADIR UN NUEVO JUEGO AL ECOSISTEMA BRICKSCRIPT
+===============================================================================
+Gracias al diseno polimorfico de runtime.py y al compilador flexible, agregar
+un nuevo juego (por ejemplo, GAME_TYPE PONG o SPACE_INVADERS) requiere 4 pasos:
+
+Paso 1 - Definir la Gramatica y el Archivo Fuente (.bnf y .brick):
+  a) Documenta la sintaxis especifica en gramaticas bnf/<nuevo_juego>.bnf
+     y actualiza gramaticas bnf/brickscript_master.bnf si introduces nuevos
+     nombres de evento o verbos.
+  b) Crea games/<nuevo_juego>.brick iniciando con:
+     GAME_TYPE <NUEVO_TIPO>
+     GAME_GRID (ancho, alto)
+     y define sus bloques DEFINE SHAPE y ON <EVENTO>.
+
+Paso 2 - Registrar Propiedades Permitidas en compiler.py:
+  En la clase Parser (compiler.py), agrega la entrada al diccionario:
+    PROPIEDADES_POR_JUEGO['<NUEVO_TIPO>'] = {'COLOR', 'TYPE', ...}
+  Si agregas nuevos verbos de una sola palabra (como VICTORY) o nuevas
+  palabras clave de accion, anadelos a `palabras_clave` en `parsear_evento()`.
+  Si introduces un nuevo bloque de cabecera (similar a LEVELS o BOSS), agrega
+  su metodo `parsear_<bloque>()` y despachalo en `Parser.parse()`.
+
+Paso 3 - Crear el Modulo Polimorfico en runtime.py:
+  Crea una subclase de `ModuloJuego` en `runtime.py`:
+
+    class ModuloNuevoJuego(ModuloJuego):
+        def __init__(self, juego):
+            super().__init__(juego)
+            # Inicializar estado propio del juego y juego.velocidad_gravedad
+
+        def texto_controles(self):
+            return "CONTROLES\n..."
+
+        def actualizar_hud(self):
+            # Actualizar etiquetas laterales en self.juego.label_*
+
+        def actualizar_loop(self):
+            # Logica ejecutada cada 50ms (colisiones continuas, timers, IA)
+
+        def manejar_tecla(self, key):
+            # Mapear teclas a eventos o acciones del modulo
+
+        def dibujar_entidades(self):
+            # Renderizar sobre self.juego.canvas usando primitivas Tkinter
+
+        def ejecutar_accion(self, verbo, objeto, accion):
+            # Ejecutar los verbos definidos en el .brick (SPAWN, MOVE, etc.)
+
+Paso 4 - Registrar el Modulo en la Tabla Polimorfica MODULOS_JUEGO:
+  En `runtime.py`, registra la clase en el diccionario de despacho:
+    MODULOS_JUEGO = {
+        'TETRIS': ModuloTetris,
+        'SNAKE': ModuloSnake,
+        'TANKS': ModuloTanks,
+        '<NUEVO_TIPO>': ModuloNuevoJuego
+    }
+
+  A partir de ese momento, `./jugar.sh <nuevo_juego>` y `jugar.bat <nuevo_juego>`
+  compilaran y ejecutaran automaticamente el nuevo juego sin tocar el bucle
+  principal ni afectar la retrocompatibilidad de Tetris, Snake o Tanks.
+===============================================================================
